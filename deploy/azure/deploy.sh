@@ -48,7 +48,7 @@ if az containerapp show -n "$APP" -g "$RG" -o none 2>/dev/null; then
 else
   az containerapp create -n "$APP" -g "$RG" --environment "$ENV_NAME" --image "$IMAGE" \
     --ingress external --target-port 8000 --transport auto \
-    --cpu 0.25 --memory 0.5Gi "${scale[@]}" "${registry[@]}" -o none
+    --cpu 0.25 --memory 0.5Gi "${scale[@]}" ${registry[@]+"${registry[@]}"} -o none
 fi
 
 FQDN=$(az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)
