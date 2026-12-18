@@ -182,7 +182,7 @@ def serve(
             local = ["localhost", "127.0.0.1", "[::1]"]
             security = TransportSecuritySettings(
                 enable_dns_rebinding_protection=True,
-                allowed_hosts=[f"{h}:*" for h in [*local, "wikipulse", "replay"]] + extra,
-                allowed_origins=[f"http://{h}:*" for h in local],
+                allowed_hosts=[f"{h}{p}" for h in [*local, "wikipulse", "replay"] for p in ("", ":*")] + extra,
+                allowed_origins=[f"http://{h}{p}" for h in local for p in ("", ":*")],
             )
         mcp.run("streamable-http", host=host, port=port, transport_security=security)
