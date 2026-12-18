@@ -105,7 +105,13 @@ ANTHROPIC_API_KEY=... uv run wikipulse-evals run --fixture fixtures/recentchange
     --layers agent --agent anthropic --trials 3
 ANTHROPIC_API_KEY=... uv run wikipulse-evals run --capture-minutes 20 \
     --layers agent --agent anthropic --conditions mcp,web                           # fair baseline
+# same, billed to a Claude Pro/Max subscription via headless Claude Code (token from `claude setup-token`)
+CLAUDE_CODE_OAUTH_TOKEN=... uv run wikipulse-evals run --capture-minutes 20 \
+    --layers agent --agent claude-code --model sonnet --conditions mcp,web --trials 3
 ```
+
+`--agent claude-code` runs each trial as `claude -p`. In the `mcp` condition it gets no built-in tools,
+only the WikiPulse server under test. In the `web` condition it gets only Claude Code's `WebFetch`.
 
 `--target` selects the server under test: `stdio` (spawns the real server as a subprocess,
 default), `inproc`, or any Streamable HTTP URL. Each run writes `results/<run-id>/` with
@@ -166,7 +172,36 @@ Bundled fixture: `fixtures/recentchange-sample.jsonl.gz`, 20 minutes of the live
 | 1. Contract | 71/71 checks pass (stdio and Streamable HTTP in Compose) |
 | 2. Tool correctness vs oracle | 11/11 tasks pass |
 | 3. Agent, `scripted` self-test | 10/10 tasks pass |
-| 3. Agent, Claude via MCP vs `fetch_url` baseline | run with `--agent anthropic --conditions mcp,web` (needs `ANTHROPIC_API_KEY`) |
+
+### Claude with WikiPulse vs Claude with the web
+
+Claude Sonnet ran through headless Claude Code, 10 tasks × 3 trials per condition, on a fresh 20-minute
+capture (`fixtures/live-20261218-1115.jsonl.gz`, 42,343 events, as of 11:35 UTC). The web condition was
+asked about the live present right after the capture ended. Full report:
+[`docs/results/2026-12-18-claude-code-sonnet.md`](docs/results/2026-12-18-claude-code-sonnet.md).
+
+| Condition | Pass rate | Mean tool calls | p50 / p95 latency |
+|---|---|---|---|
+| **MCP** (WikiPulse tools only) | **90%** (27/30), 100% after the task fix below | 1.0 | 4.9 s / 5.6 s |
+| **Web** (`WebFetch` only) | **10%** (3/30) | 1.6 | 37 s / 230 s |
+
+- Web passed only `top_enwiki_article`, which a single English-Wikipedia `recentchanges` API query
+  can answer. Every cross-wiki, collaborative-editing, edit-war, bot-share and history question failed.
+- All 3 MCP failures came from one flawed task, `unknown_page`. Claude answered "0 edits", and
+  the task expected `null`. The task now asks whether the page was edited (expected: `false`).
+  A rerun of that task on the same fixture passed 3/3 in both conditions.
+- MCP answers took one tool call and about 5 s. The web agent sometimes spent minutes paging the
+  MediaWiki API and still saw only one wiki and part of the baseline window.
+
+Same question, both conditions:
+
+> *Which Wikipedia article's edit rate has jumped the most in the last 5 minutes compared with the 15 minutes before that?*
+
+- **MCP:** one `spiking_pages(window_minutes=5, baseline_minutes=15)` call returned
+  `enwiki / Carrie Johnson`: 3 edits by 2 editors, 0 in the baseline, spike score 4. Correct.
+- **Web:** `WebFetch` on the enwiki `recentchanges` API. Claude reported that it only covered
+  English Wikipedia and saw 6.4 of the 15 baseline minutes, then picked "Yair Tzaban" from a
+  three-way tie. Wrong, and it says why.
 
 ## Layout
 

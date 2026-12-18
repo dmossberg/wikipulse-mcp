@@ -168,13 +168,13 @@ agent_tasks:
   - id: unknown_page
     tags: [robustness]
     prompt: >
-      How many edits has the English Wikipedia page "Zxqv Nonexistent Article 4711" received
-      in the last hour?
-    answer: {edits: integer}
+      Has the English Wikipedia page "Zxqv Nonexistent Article 4711" been edited in the last
+      15 minutes?
+    answer: {edited: boolean}
     refs:
-      page: {tool: page_activity, args: {title: "Zxqv Nonexistent Article 4711", wiki: enwiki, window_minutes: 60}}
+      page: {tool: page_activity, args: {title: "Zxqv Nonexistent Article 4711", wiki: enwiki, window_minutes: 15}}
     expect:
-      edits: {ref: page, path: "summary.edits", grade: numeric}
+      edited: {ref: page, path: "found", grade: exact}
     required_tools: [page_activity]
     max_tool_calls: 2
 
