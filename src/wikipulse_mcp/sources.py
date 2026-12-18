@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 from httpx_sse import aconnect_sse
 
-from .events import STREAM_URL, USER_AGENT, slim
+from .events import STREAM_URL, USER_AGENT, event_ts, slim
 
 log = logging.getLogger(__name__)
 
@@ -62,8 +62,8 @@ async def replay_events(path: str | Path, speed: float = 0.0) -> AsyncIterator[d
     """Yield fixture events. speed=0 loads instantly; speed=N replays at N x real time."""
     prev: float | None = None
     for i, event in enumerate(read_fixture(path)):
-        if speed > 0 and event.get("timestamp") is not None:
-            ts = float(event["timestamp"])
+        ts = event_ts(event) if speed > 0 else None
+        if ts is not None:
             if prev is not None and ts > prev:
                 await asyncio.sleep((ts - prev) / speed)
             prev = ts

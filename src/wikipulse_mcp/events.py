@@ -62,11 +62,21 @@ def slim(raw: dict[str, Any]) -> dict[str, Any] | None:
     return out
 
 
+def event_ts(event: dict[str, Any]) -> float | None:
+    """Stream time of an event: meta.dt (when it entered the stream), not the edit's own timestamp,
+    which can be far in the past for log events."""
+    dt = event.get("dt") or event.get("meta", {}).get("dt")
+    if dt:
+        return datetime.fromisoformat(dt.replace("Z", "+00:00")).timestamp()
+    return float(event["timestamp"]) if event.get("timestamp") is not None else None
+
+
 def parse(event: dict[str, Any]) -> Change | None:
     if "wiki" not in event or "title" not in event:
         return None
-    dt = event.get("dt") or event.get("meta", {}).get("dt")
-    ts = datetime.fromisoformat(dt.replace("Z", "+00:00")).timestamp() if dt else float(event["timestamp"])
+    ts = event_ts(event)
+    if ts is None:
+        return None
     length = event.get("length") or {}
     delta = (length.get("new") or 0) - (length.get("old") or 0)
     return Change(
