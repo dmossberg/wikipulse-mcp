@@ -38,7 +38,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Replay server + evals over Streamable HTTP in Docker Compose
-        run: docker compose --profile eval up --build --abort-on-container-exit --exit-code-from evals evals
+        run: |
+          mkdir -p results
+          EVAL_UID=$(id -u) docker compose --profile eval up --build --abort-on-container-exit --exit-code-from evals evals
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -54,6 +54,7 @@ services:
       wikipulse-evals run --target http://replay:8001/mcp
       --fixture /fixtures/${FIXTURE:-recentchange-sample.jsonl.gz}
       --agent ${EVAL_AGENT:-scripted} --trials ${EVAL_TRIALS:-1} --out /results
+    user: "${EVAL_UID:-1000}"  # must be able to write ./results on the host
     volumes: ["./fixtures:/fixtures:ro", "./results:/results"]
 
   recorder:

@@ -84,7 +84,8 @@ Give the server a minute to fill its window, then ask *"What's breaking on Wikip
 
 ```bash
 docker compose up -d                       # live server on http://127.0.0.1:8000/mcp (healthchecked)
-docker compose --profile eval up --build --abort-on-container-exit --exit-code-from evals evals
+mkdir -p results && EVAL_UID=$(id -u) \
+  docker compose --profile eval up --build --abort-on-container-exit --exit-code-from evals evals
 docker compose --profile record run --rm recorder        # MINUTES=20 FIXTURE=x.jsonl.gz
 ```
 
