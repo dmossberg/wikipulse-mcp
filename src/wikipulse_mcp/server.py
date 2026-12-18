@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import os
 import logging
 from collections.abc import AsyncIterator
 from typing import Annotated, Any, Literal
@@ -175,7 +176,13 @@ def serve(
     else:
         security = None
         if host not in ("127.0.0.1", "localhost", "::1"):
-            # Containers bind 0.0.0.0 and are reached via service names; host validation is the
-            # job of the network boundary there.
-            security = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+            # Containers bind 0.0.0.0 and are reached by service name; keep DNS-rebinding protection on
+            # and allow those names. Extra hosts: WIKIPULSE_ALLOWED_HOSTS="myhost:*,other:8000".
+            extra = [h.strip() for h in os.environ.get("WIKIPULSE_ALLOWED_HOSTS", "").split(",") if h.strip()]
+            local = ["localhost", "127.0.0.1", "[::1]"]
+            security = TransportSecuritySettings(
+                enable_dns_rebinding_protection=True,
+                allowed_hosts=[f"{h}:*" for h in [*local, "wikipulse", "replay"]] + extra,
+                allowed_origins=[f"http://{h}:*" for h in local],
+            )
         mcp.run("streamable-http", host=host, port=port, transport_security=security)
