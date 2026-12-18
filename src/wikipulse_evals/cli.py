@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+import time
 from pathlib import Path
 
 
@@ -46,7 +47,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.capture_minutes:
         from wikipulse_mcp.recorder import record
 
-        fixture = str(Path(args.out) / "captures" / f"capture-{int(args.capture_minutes)}m.jsonl.gz")
+        fixture = str(Path(args.out) / "captures" / f"capture-{time.strftime('%Y%m%d-%H%M%S')}-{int(args.capture_minutes)}m.jsonl.gz")
         print(f"capturing {args.capture_minutes} min of live stream to {fixture} ...", file=sys.stderr)
         asyncio.run(record(fixture, args.capture_minutes * 60))
     if not fixture:
