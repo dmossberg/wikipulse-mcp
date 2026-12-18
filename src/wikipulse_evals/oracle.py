@@ -123,6 +123,8 @@ class Oracle:
                 continue
             b = base.get(k, {}).get("edits", 0)
             score = (p["edits"] + 1) / (b * window_minutes / baseline_minutes + 1)
+            if score <= 1:
+                continue
             out.append({**p, "baseline_edits": b, "spike_score": round(score, 2), "_score": score})
         out.sort(key=lambda p: (-p["_score"], *self._rank(p)))
         return {"pages": out[:limit], "_all": out}

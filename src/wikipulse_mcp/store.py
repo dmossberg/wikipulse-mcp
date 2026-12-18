@@ -131,10 +131,10 @@ class WindowStore:
             pages[key].add(c)
         return pages
 
-    def _envelope(self, minutes: float, **extra: Any) -> dict[str, Any]:
+    def _envelope(self, minutes: float, needs_minutes: float | None = None, **extra: Any) -> dict[str, Any]:
         env: dict[str, Any] = {"as_of": iso(self.now) if self.now else None, "window_minutes": minutes}
         coverage = (self.now - self.events[0].ts) / 60 if self.events else 0.0
-        if coverage + 0.5 < minutes:
+        if coverage + 0.5 < (needs_minutes or minutes):
             env["warning"] = f"only {coverage:.1f} minutes of history available; results cover less than the window"
         return {**env, **extra}
 
@@ -221,10 +221,13 @@ class WindowStore:
             baseline_edits = base[key].edits if key in base else 0
             expected = baseline_edits * minutes / baseline_minutes
             score = (p.edits + 1) / (expected + 1)
+            if score <= 1:
+                continue
             rows.append((score, p, baseline_edits))
         rows.sort(key=lambda r: (-r[0], *_rank_key(r[1])))
         return self._envelope(
             minutes,
+            needs_minutes=minutes + baseline_minutes,
             baseline_minutes=baseline_minutes,
             pages=[{**p.as_dict(), "baseline_edits": b, "spike_score": round(s, 2)} for s, p, b in rows[:limit]],
         )
