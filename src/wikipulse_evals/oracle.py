@@ -147,7 +147,7 @@ class Oracle:
 
     def page_activity(self, title, wiki="enwiki", window_minutes=60):
         rows = [r for r in self._window(window_minutes, wiki=wiki, bots=True, articles=False) if r["title"] == title]
-        g = self._group(rows).get((wiki, title))
+        g = self._group([r for r in rows if r["type"] in ("edit", "new")]).get((wiki, title))
         return {"found": g is not None, "summary": g}
 
     def wiki_activity(self, window_minutes=5, limit=10):

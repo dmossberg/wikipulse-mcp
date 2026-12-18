@@ -173,10 +173,11 @@ class WindowStore:
         changes = [
             c for c in self.select(minutes, wiki=wiki, include_bots=True, articles_only=False) if c.title == title
         ]
-        stats = self._pages(changes).get((wiki, title))
+        stats = self._pages([c for c in changes if c.type in ARTICLE_TYPES]).get((wiki, title))
         recent = [
             {
                 "time": iso(c.ts),
+                "type": c.type,
                 "user": c.user,
                 "bot": c.bot,
                 "byte_delta": c.byte_delta,
