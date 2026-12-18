@@ -27,6 +27,9 @@ measures this instead of just claiming it (see [Results](#results)).
 
 ## Tools
 
+Architecture diagrams and design rationale: [docs/DESIGN.md](docs/DESIGN.md).
+
+
 | Tool | Returns |
 |---|---|
 | `stream_status` | Source, `as_of` (newest event), minutes of history held, throughput, lag |
