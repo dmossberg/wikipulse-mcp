@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from .suite import AgentTask, Expect, ToolTask, extract
 
 
 def _norm(v: Any) -> Any:
-    return v.strip().casefold().replace("_", " ") if isinstance(v, str) else v
+    if isinstance(v, str):
+        return v.strip().casefold().replace("_", " ")
+    if isinstance(v, (dict, list)):
+        return json.dumps(v, sort_keys=True)
+    return v
 
 
 def _project(rows: list[dict[str, Any]] | None, keys: list[str]) -> list[dict[str, Any]]:
