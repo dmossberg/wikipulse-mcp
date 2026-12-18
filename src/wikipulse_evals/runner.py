@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import statistics
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -118,6 +119,18 @@ def summarize_agent(trials: list[dict[str, Any]]) -> dict[str, Any]:
     return by_cond
 
 
+def _server_config(cfg: RunConfig) -> dict[str, Any] | None:
+    """MCP client config that reaches the same server under test from another process."""
+    if cfg.target.startswith("http"):
+        return {"type": "http", "url": cfg.target}
+    if cfg.target == "stdio":
+        return {
+            "command": sys.executable,
+            "args": ["-m", "wikipulse_mcp", "serve", "--replay", str(Path(cfg.fixture).resolve())],
+        }
+    return None
+
+
 async def run_evals(cfg: RunConfig) -> dict[str, Any]:
     suite = load_suite(cfg.suite)
     if cfg.tags:
@@ -147,7 +160,7 @@ async def run_evals(cfg: RunConfig) -> dict[str, Any]:
             sem = asyncio.Semaphore(cfg.concurrency)
             jobs = []
             for cond in cfg.conditions:
-                toolbox = MCPToolbox(client) if cond == "mcp" else WebToolbox()
+                toolbox = MCPToolbox(client, _server_config(cfg)) if cond == "mcp" else WebToolbox()
                 for task in suite.agent_tasks:
                     for trial in range(cfg.trials):
                         jobs.append(_agent_trial(agent, task, toolbox, oracle, cond, trial, sem))

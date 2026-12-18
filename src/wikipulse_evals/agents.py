@@ -12,9 +12,12 @@ import ipaddress
 import json
 import os
 import re
+import shutil
+import tempfile
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import urljoin, urlsplit
 
@@ -40,6 +43,11 @@ GET, returns at most 100 KB of the body, 15 second timeout). The current time is
 Answer the user's question about what is happening on Wikipedia right now; call only what you \
 need. Finish with the final answer as JSON inside <answer></answer> tags using exactly these \
 keys and types: {schema}. Use null for anything you cannot determine; do not guess."""
+
+
+SYSTEM_CLAUDE_CODE_WEB = SYSTEM_WEB.replace(
+    "fetch_url tool (HTTP GET, returns at most 100 KB of the body, 15 second timeout)", "WebFetch tool"
+)
 
 
 @dataclass
@@ -74,8 +82,9 @@ class Toolbox(Protocol):
 class MCPToolbox:
     system = SYSTEM_MCP
 
-    def __init__(self, client: Client) -> None:
+    def __init__(self, client: Client, server_config: dict[str, Any] | None = None) -> None:
         self.client = client
+        self.server_config = server_config  # how an out-of-process agent (Claude Code) reaches the same server
 
     async def specs(self) -> list[dict[str, Any]]:
         tools = (await self.client.list_tools()).tools
@@ -255,6 +264,98 @@ class AnthropicAgent:
         return out
 
 
+class ClaudeCodeAgent:
+    """Headless Claude Code (`claude -p`), billed to a Pro/Max subscription via CLAUDE_CODE_OAUTH_TOKEN.
+
+    mcp condition: no built-in tools, only the WikiPulse server under test (same fixture or URL).
+    web condition: only Claude Code's WebFetch tool. Both use the harness's system prompt.
+    """
+
+    PREFIX = "mcp__wikipulse__"
+
+    def __init__(self, model: str, max_turns: int = 12, timeout_s: float = 600) -> None:
+        if not shutil.which("claude"):
+            raise SystemExit("claude CLI not found: npm i -g @anthropic-ai/claude-code")
+        self.model, self.max_turns, self.timeout_s = model, max_turns, timeout_s
+        self.name = f"claude-code:{model}"
+
+    def _args(self, task: AgentTask, toolbox: Toolbox, cwd: str) -> tuple[list[str], str]:
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        args = ["claude", "-p", task.prompt, "--output-format", "stream-json", "--verbose", "--model", self.model]
+        args += ["--max-turns", str(self.max_turns), "--no-session-persistence", "--setting-sources", ""]
+        if isinstance(toolbox, MCPToolbox):
+            if not toolbox.server_config:
+                raise ValueError("claude-code needs --target stdio or an HTTP URL, not inproc")
+            cfg = Path(cwd) / "mcp.json"
+            cfg.write_text(json.dumps({"mcpServers": {"wikipulse": toolbox.server_config}}))
+            system = SYSTEM_MCP.format(schema=_schema(task))
+            args += ["--tools", "", "--mcp-config", str(cfg), "--strict-mcp-config", "--allowedTools", "mcp__wikipulse"]
+        else:
+            system = SYSTEM_CLAUDE_CODE_WEB.format(schema=_schema(task), now=now)
+            args += ["--tools", "WebFetch", "--allowedTools", "WebFetch", "--strict-mcp-config"]
+        return [*args, "--system-prompt", system], system
+
+    async def run(self, task: AgentTask, toolbox: Toolbox) -> AgentRun:
+        out = AgentRun()
+        start = time.perf_counter()
+        events: list[dict[str, Any]] = []
+        try:
+            with tempfile.TemporaryDirectory() as cwd:
+                args, system = self._args(task, toolbox, cwd)
+                out.transcript.append({"role": "system", "content": system})
+                proc = await asyncio.create_subprocess_exec(
+                    *args,
+                    cwd=cwd,
+                    stdin=asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                try:
+                    stdout, stderr = await asyncio.wait_for(proc.communicate(), self.timeout_s)
+                except TimeoutError:
+                    proc.kill()
+                    raise
+            for line in stdout.decode().splitlines():
+                if line.strip().startswith("{"):
+                    events.append(json.loads(line))
+            self._parse(events, out)
+            if proc.returncode and not out.final_text:
+                out.error = f"claude exited {proc.returncode}: {stderr.decode()[-500:]}"
+        except Exception as exc:  # recorded as a failed trial, not a harness crash
+            out.error = f"{type(exc).__name__}: {exc}"
+        out.transcript += events
+        out.latency_s = time.perf_counter() - start
+        return out
+
+    def _parse(self, events: list[dict[str, Any]], out: AgentRun) -> None:
+        calls: dict[str, ToolCall] = {}
+        for ev in events:
+            content = (ev.get("message") or {}).get("content")
+            if ev.get("type") == "assistant" and isinstance(content, list):
+                for block in content:
+                    if block.get("type") == "tool_use":
+                        name = block["name"].removeprefix(self.PREFIX)
+                        calls[block["id"]] = ToolCall(name, block.get("input") or {}, False, 0.0, 0)
+                        out.tool_calls.append(calls[block["id"]])
+            elif ev.get("type") == "user" and isinstance(content, list):
+                for block in content:
+                    if block.get("type") == "tool_result" and block.get("tool_use_id") in calls:
+                        call = calls[block["tool_use_id"]]
+                        call.is_error = bool(block.get("is_error"))
+                        call.result_chars = len(json.dumps(block.get("content")))
+            elif ev.get("type") == "result":
+                usage = ev.get("usage") or {}
+                out.input_tokens = sum(
+                    usage.get(k, 0) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+                )
+                out.output_tokens = usage.get("output_tokens", 0)
+                out.turns = ev.get("num_turns", 0)
+                out.final_text = ev.get("result") or ""
+                if ev.get("is_error"):
+                    out.error = f"claude result error: {ev.get('subtype')}"
+        out.answer = parse_answer(out.final_text)
+
+
 def make_agent(kind: str, model: str | None) -> Agent:
     if kind == "scripted":
         return ScriptedAgent()
@@ -262,4 +363,8 @@ def make_agent(kind: str, model: str | None) -> Agent:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             raise SystemExit("ANTHROPIC_API_KEY is not set")
         return AnthropicAgent(model or os.environ.get("WIKIPULSE_MODEL") or "claude-sonnet-4-6")
+    if kind == "claude-code":
+        if not (os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or os.environ.get("ANTHROPIC_API_KEY")):
+            raise SystemExit("set CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) or ANTHROPIC_API_KEY")
+        return ClaudeCodeAgent(model or os.environ.get("WIKIPULSE_MODEL") or "sonnet")
     raise SystemExit(f"unknown agent {kind}")

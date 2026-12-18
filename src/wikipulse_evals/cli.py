@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     run.add_argument("--target", default="stdio", help="'stdio', 'inproc' or a Streamable HTTP URL")
     run.add_argument("--layers", type=_csv, default=["contract", "tools", "agent"])
-    run.add_argument("--agent", choices=["scripted", "anthropic"], default="scripted")
+    run.add_argument("--agent", choices=["scripted", "anthropic", "claude-code"], default="scripted")
     run.add_argument("--model")
     run.add_argument("--conditions", type=_csv, default=["mcp"], help="mcp,web")
     run.add_argument("--trials", type=int, default=1)
