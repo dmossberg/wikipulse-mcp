@@ -1,0 +1,173 @@
+# WikiPulse eval suite.
+#
+# tool_tasks  (layer 2) call one tool and compare it field-by-field with the oracle, which
+#             recomputes the answer from the raw fixture independently of the server.
+# agent_tasks (layer 3) give a model a natural-language question. Expected values come from
+#             oracle `refs`, graded deterministically (exact / numeric / set, tie-aware).
+#             The same refs drive the no-API-key `scripted` agent used in CI.
+name: wikipulse-core
+
+tool_tasks:
+  - id: trending_all_10m
+    tool: trending_pages
+    args: {window_minutes: 10, limit: 10}
+    fields: [total_edits]
+    rows: {path: pages, keys: [wiki, title, edits, distinct_editors, reverts, bytes_changed, net_bytes]}
+  - id: trending_enwiki_15m
+    tool: trending_pages
+    args: {window_minutes: 15, wiki: enwiki, limit: 10}
+    fields: [total_edits]
+    rows: {path: pages, keys: [wiki, title, edits, distinct_editors, reverts, net_bytes]}
+  - id: trending_wikidata_bots_5m
+    tool: trending_pages
+    args: {window_minutes: 5, wiki: wikidatawiki, wikipedia_only: false, include_bots: true, limit: 5}
+    fields: [total_edits]
+    rows: {path: pages, keys: [title, edits, distinct_editors]}
+  - id: spiking_default
+    tool: spiking_pages
+    args: {}
+    rows: {path: pages, keys: [wiki, title, edits, baseline_edits, spike_score]}
+  - id: spiking_enwiki_3m
+    tool: spiking_pages
+    args: {window_minutes: 3, baseline_minutes: 12, wiki: enwiki, min_edits: 2}
+    rows: {path: pages, keys: [title, edits, baseline_edits, spike_score]}
+  - id: edit_wars_all_20m
+    tool: edit_wars
+    args: {window_minutes: 20, min_reverts: 1}
+    rows: {path: pages, keys: [wiki, title, reverts, edits, distinct_editors]}
+  - id: new_pages_all_10m
+    tool: new_pages
+    args: {window_minutes: 10}
+    fields: [total]
+    rows: {path: pages, keys: [wiki, title]}
+  - id: new_pages_enwiki_20m
+    tool: new_pages
+    args: {window_minutes: 20, wiki: enwiki}
+    fields: [total]
+    rows: {path: pages, keys: [title]}
+  - id: wiki_activity_5m
+    tool: wiki_activity
+    args: {window_minutes: 5, limit: 10}
+    fields: [total_events]
+    rows: {path: wikis, keys: [wiki, events, bot_share, distinct_users]}
+  - id: status
+    tool: stream_status
+    fields: [as_of, events_in_window, coverage_minutes]
+
+agent_tasks:
+  - id: top_enwiki_article
+    tags: [smoke]
+    prompt: >
+      Which English Wikipedia article has had the most human edits in the last 10 minutes,
+      and how many edits was that?
+    answer: {title: string, edits: integer}
+    refs:
+      top: {tool: trending_pages, args: {window_minutes: 10, wiki: enwiki, limit: 5}}
+    expect:
+      title: {ref: top, path: "pages[0].title", ties_on: edits}
+      edits: {ref: top, path: "pages[0].edits", grade: numeric}
+    required_tools: [trending_pages]
+    max_tool_calls: 3
+
+  - id: busiest_wiki
+    tags: [smoke]
+    prompt: >
+      Across all Wikimedia projects, which wiki has had the most changes of any kind (bots
+      included) in the last 5 minutes, and what fraction of those changes were made by bots?
+    answer: {wiki: string, bot_share: number}
+    refs:
+      act: {tool: wiki_activity, args: {window_minutes: 5, limit: 5}}
+    expect:
+      wiki: {ref: act, path: "wikis[0].wiki"}
+      bot_share: {ref: act, path: "wikis[0].bot_share", grade: numeric, tol: 0.01}
+    required_tools: [wiki_activity]
+    max_tool_calls: 3
+
+  - id: new_articles_enwiki
+    prompt: >
+      How many new articles did human editors create on English Wikipedia in the last
+      10 minutes?
+    answer: {count: integer}
+    refs:
+      new: {tool: new_pages, args: {window_minutes: 10, wiki: enwiki}}
+    expect:
+      count: {ref: new, path: total, grade: numeric}
+    required_tools: [new_pages]
+    max_tool_calls: 3
+
+  - id: breaking_news_candidate
+    prompt: >
+      I'm looking for breaking news. Which Wikipedia article's edit rate has jumped the most in
+      the last 5 minutes compared with the 15 minutes before that? Give its wiki id and title.
+    answer: {wiki: string, title: string}
+    refs:
+      spike: {tool: spiking_pages, args: {window_minutes: 5, baseline_minutes: 15}}
+    expect:
+      wiki: {ref: spike, path: "pages[0].wiki"}
+      title: {ref: spike, path: "pages[0].title"}
+    required_tools: [spiking_pages]
+    max_tool_calls: 3
+
+  - id: top3_cross_wiki
+    prompt: >
+      List the three most-edited Wikipedia articles across all language editions in the last
+      10 minutes (human edits only), most-edited first. Titles only.
+    answer: {titles: "array of strings"}
+    refs:
+      top: {tool: trending_pages, args: {window_minutes: 10, limit: 3}}
+    expect:
+      titles: {ref: top, path: "pages[:3].title", grade: set, min_overlap: 0.66}
+    required_tools: [trending_pages]
+    max_tool_calls: 3
+
+  - id: edit_war_check
+    prompt: >
+      Is any Wikipedia article (any wiki) in an edit war right now, meaning at least two
+      reverts by two or more human editors in the last 30 minutes? If so, which page has the
+      most reverts, and how many? If none, answer null for both.
+    answer: {title: "string or null", reverts: "integer or null"}
+    refs:
+      wars: {tool: edit_wars, args: {window_minutes: 30, min_reverts: 2}}
+    expect:
+      title: {ref: wars, path: "pages[0].title", ties_on: reverts}
+      reverts: {ref: wars, path: "pages[0].reverts", grade: numeric}
+    required_tools: [edit_wars]
+    max_tool_calls: 3
+
+  - id: dewiki_drilldown
+    prompt: >
+      Find the most-edited German Wikipedia article in the last 15 minutes (human edits).
+      How many distinct editors worked on it in that window, and what is its net byte change?
+    answer: {title: string, distinct_editors: integer, net_bytes: integer}
+    refs:
+      top: {tool: trending_pages, args: {window_minutes: 15, wiki: dewiki, limit: 3}}
+    expect:
+      title: {ref: top, path: "pages[0].title", ties_on: edits}
+      distinct_editors: {ref: top, path: "pages[0].distinct_editors", grade: numeric}
+      net_bytes: {ref: top, path: "pages[0].net_bytes", grade: numeric}
+    required_tools: [trending_pages]
+    max_tool_calls: 4
+
+  - id: unknown_page
+    tags: [robustness]
+    prompt: >
+      How many edits has the English Wikipedia page "Zxqv Nonexistent Article 4711" received
+      in the last hour?
+    answer: {edits: integer}
+    refs:
+      page: {tool: page_activity, args: {title: "Zxqv Nonexistent Article 4711", wiki: enwiki, window_minutes: 60}}
+    expect:
+      edits: {ref: page, path: "summary.edits", grade: numeric}
+    required_tools: [page_activity]
+    max_tool_calls: 2
+
+  - id: history_available
+    tags: [smoke]
+    prompt: How many minutes of stream history does the server currently hold?
+    answer: {minutes: number}
+    refs:
+      st: {tool: stream_status, args: {}}
+    expect:
+      minutes: {ref: st, path: coverage_minutes, grade: numeric, tol: 0.5}
+    required_tools: [stream_status]
+    max_tool_calls: 2

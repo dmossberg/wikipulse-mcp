@@ -1,0 +1,69 @@
+# docker compose up                      -> live server on http://localhost:8000/mcp
+# docker compose --profile eval up --abort-on-container-exit evals
+#                                        -> replay server + eval harness over HTTP, report in ./results
+# docker compose --profile record run --rm recorder   -> record a new fixture into ./fixtures
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+
+services:
+  wikipulse:
+    build: .
+    image: wikipulse-mcp:local
+    <<: *hardening
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "wikipulse-evals", "ping", "http://localhost:8000/mcp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  replay:
+    profiles: [eval]
+    image: wikipulse-mcp:local
+    build: .
+    <<: *hardening
+    networks: [evalnet]  # internal: the replay server has no internet access
+    command: >
+      wikipulse-mcp serve --transport streamable-http --host 0.0.0.0 --port 8001
+      --replay /fixtures/${FIXTURE:-recentchange-sample.jsonl.gz}
+    volumes: ["./fixtures:/fixtures:ro"]
+    healthcheck:
+      test: ["CMD", "wikipulse-evals", "ping", "http://localhost:8001/mcp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  evals:
+    profiles: [eval]
+    image: wikipulse-mcp:local
+    build: .
+    <<: *hardening
+    networks: [evalnet, default]  # default only for the model API in agent evals
+    depends_on:
+      replay: {condition: service_healthy}
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      WIKIPULSE_MODEL: ${WIKIPULSE_MODEL:-}
+    command: >
+      wikipulse-evals run --target http://replay:8001/mcp
+      --fixture /fixtures/${FIXTURE:-recentchange-sample.jsonl.gz}
+      --agent ${EVAL_AGENT:-scripted} --trials ${EVAL_TRIALS:-1} --out /results
+    volumes: ["./fixtures:/fixtures:ro", "./results:/results"]
+
+  recorder:
+    profiles: [record]
+    image: wikipulse-mcp:local
+    build: .
+    <<: *hardening
+    command: wikipulse-mcp record /fixtures/${FIXTURE:-capture.jsonl.gz} --minutes ${MINUTES:-10}
+    volumes: ["./fixtures:/fixtures"]
+
+networks:
+  evalnet:
+    internal: true
