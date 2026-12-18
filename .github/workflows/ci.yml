@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Anthropic model for the agent-eval job
+        default: claude-sonnet-4-6
+      trials:
+        description: Trials per task
+        default: "3"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --all-extras --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      - name: Harness self-test on the recorded fixture (stdio transport)
+        run: uv run wikipulse-evals run --fixture fixtures/recentchange-sample.jsonl.gz --out results >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-stdio
+          path: results/
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay server + evals over Streamable HTTP in Docker Compose
+        run: |
+          mkdir -p results
+          EVAL_UID=$(id -u) docker compose --profile eval up --build --abort-on-container-exit --exit-code-from evals evals
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-compose
+          path: results/
+
+  agent-evals:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --all-extras --frozen
+      - name: Model evals through the MCP server
+        run: >
+          uv run wikipulse-evals run --fixture fixtures/recentchange-sample.jsonl.gz
+          --layers agent --agent anthropic --model ${{ inputs.model }} --trials ${{ inputs.trials }}
+          --out results >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-agent
+          path: results/
