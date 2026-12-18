@@ -12,7 +12,7 @@ def _norm(v: Any) -> Any:
     if isinstance(v, str):
         return v.strip().casefold().replace("_", " ")
     if isinstance(v, (dict, list)):
-        return json.dumps(v, sort_keys=True)
+        return ("json", json.dumps(v, sort_keys=True))
     return v
 
 
