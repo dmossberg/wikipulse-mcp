@@ -6,7 +6,7 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
@@ -65,10 +65,15 @@ def build_server(store: WindowStore, events: AsyncIterator[dict[str, Any]] | Non
         wikipedia_only: Annotated[bool, Field(description="Only count Wikipedia language editions.")] = True,
         include_bots: IncludeBots = False,
         limit: Limit = 10,
+        rank_by: Annotated[
+            Literal["edits", "editors"],
+            Field(description="'edits' ranks by edit count; 'editors' by distinct editors (better news signal)."),
+        ] = "edits",
     ) -> dict[str, Any]:
-        """Most-edited articles (main namespace) in the window, ranked by edit count then distinct
-        editors. Each row has edits, distinct_editors, reverts, bytes changed and the last comment."""
-        return store.trending_pages(window_minutes, wiki, wikipedia_only, include_bots, limit)
+        """Most-edited articles (main namespace) in the window, ranked by edit count (or distinct
+        editors). Each row has edits, distinct_editors, reverts, bytes changed and the last comment.
+        A single editor making many small edits is common, so check distinct_editors."""
+        return store.trending_pages(window_minutes, wiki, wikipedia_only, include_bots, limit, rank_by)
 
     @mcp.tool(annotations=READ_ONLY)
     def spiking_pages(
@@ -76,12 +81,15 @@ def build_server(store: WindowStore, events: AsyncIterator[dict[str, Any]] | Non
         baseline_minutes: Annotated[float, Field(gt=0, le=55, description="Preceding baseline period.")] = 15,
         wiki: Wiki = None,
         min_edits: Annotated[int, Field(ge=1, description="Ignore pages with fewer recent edits.")] = 3,
+        min_editors: Annotated[
+            int, Field(ge=1, description="Ignore pages edited by fewer distinct people (filters solo bursts).")
+        ] = 2,
         limit: Limit = 10,
     ) -> dict[str, Any]:
         """Articles whose edit rate in the recent window jumped versus the baseline period just
         before it (spike_score = (recent+1)/(expected+1)). Best single signal for breaking news.
         Human edits only; Wikipedia editions only unless `wiki` is set."""
-        return store.spiking_pages(window_minutes, baseline_minutes, wiki, min_edits, limit)
+        return store.spiking_pages(window_minutes, baseline_minutes, wiki, min_edits, limit, min_editors)
 
     @mcp.tool(annotations=READ_ONLY)
     def edit_wars(

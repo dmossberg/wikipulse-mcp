@@ -154,7 +154,15 @@ default), `inproc`, or any Streamable HTTP URL. Each run writes `results/<run-id
 
 ## Results
 
-RESULTS_PLACEHOLDER
+Bundled fixture: `fixtures/recentchange-sample.jsonl.gz`, 20 minutes of the live stream
+(41,170 events, recorded 2026-12-18 09:56-10:16 UTC, 2.2 MB).
+
+| Layer | Result |
+|---|---|
+| 1. Contract | 71/71 checks pass (stdio and Streamable HTTP in Compose) |
+| 2. Tool correctness vs oracle | 11/11 tasks pass |
+| 3. Agent, `scripted` self-test | 10/10 tasks pass |
+| 3. Agent, Claude via MCP vs `fetch_url` baseline | run with `--agent anthropic --conditions mcp,web` (needs `ANTHROPIC_API_KEY`) |
 
 ## Layout
 

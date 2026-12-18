@@ -61,6 +61,10 @@ def _rank_key(p: _PageStats) -> tuple:
     return (-p.edits, -len(p.editors), p.wiki, p.title)
 
 
+def _editor_rank_key(p: _PageStats) -> tuple:
+    return (-len(p.editors), -p.edits, p.wiki, p.title)
+
+
 class WindowStore:
     def __init__(self, retention_minutes: float = 60.0, source: str = "live") -> None:
         self.retention_s = retention_minutes * 60
@@ -148,10 +152,17 @@ class WindowStore:
         }
 
     def trending_pages(
-        self, minutes: float, wiki: str | None, wikipedia_only: bool, include_bots: bool, limit: int
+        self,
+        minutes: float,
+        wiki: str | None,
+        wikipedia_only: bool,
+        include_bots: bool,
+        limit: int,
+        rank_by: str = "edits",
     ) -> dict[str, Any]:
         changes = self.select(minutes, wiki=wiki, wikipedia_only=wikipedia_only, include_bots=include_bots)
-        pages = sorted(self._pages(changes).values(), key=_rank_key)
+        key = _editor_rank_key if rank_by == "editors" else _rank_key
+        pages = sorted(self._pages(changes).values(), key=key)
         return self._envelope(minutes, total_edits=len(changes), pages=[p.as_dict() for p in pages[:limit]])
 
     def page_activity(self, title: str, wiki: str, minutes: float) -> dict[str, Any]:
@@ -186,7 +197,13 @@ class WindowStore:
         return self._envelope(minutes, min_reverts=min_reverts, pages=[p.as_dict() for p in wars[:limit]])
 
     def spiking_pages(
-        self, minutes: float, baseline_minutes: float, wiki: str | None, min_edits: int, limit: int
+        self,
+        minutes: float,
+        baseline_minutes: float,
+        wiki: str | None,
+        min_edits: int,
+        limit: int,
+        min_editors: int = 1,
     ) -> dict[str, Any]:
         recent = self._pages(self.select(minutes, wiki=wiki, wikipedia_only=wiki is None))
         base = self._pages(
@@ -194,7 +211,7 @@ class WindowStore:
         )
         rows = []
         for key, p in recent.items():
-            if p.edits < min_edits:
+            if p.edits < min_edits or len(p.editors) < min_editors:
                 continue
             baseline_edits = base[key].edits if key in base else 0
             expected = baseline_edits * minutes / baseline_minutes

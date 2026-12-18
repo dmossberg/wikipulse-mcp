@@ -98,18 +98,24 @@ class Oracle:
             "coverage_minutes": round((self.as_of - min(r["ts"] for r in self.rows)) / 60, 1),
         }
 
-    def trending_pages(self, window_minutes=10, wiki=None, wikipedia_only=True, include_bots=False, limit=10):
+    def trending_pages(
+        self, window_minutes=10, wiki=None, wikipedia_only=True, include_bots=False, limit=10, rank_by="edits"
+    ):
         rows = self._window(window_minutes, wiki=wiki, wikipedia_only=wikipedia_only, bots=include_bots)
-        pages = sorted(self._group(rows).values(), key=self._rank)
+        pages = list(self._group(rows).values())
+        if rank_by == "editors":
+            pages.sort(key=lambda p: (-p["distinct_editors"], -p["edits"], p["wiki"], p["title"]))
+        else:
+            pages.sort(key=self._rank)
         return {"total_edits": len(rows), "pages": pages[:limit], "_all": pages}
 
-    def spiking_pages(self, window_minutes=5, baseline_minutes=15, wiki=None, min_edits=3, limit=10):
+    def spiking_pages(self, window_minutes=5, baseline_minutes=15, wiki=None, min_edits=3, min_editors=2, limit=10):
         wp = wiki is None
         recent = self._group(self._window(window_minutes, wiki=wiki, wikipedia_only=wp))
         base = self._group(self._window(baseline_minutes, window_minutes, wiki=wiki, wikipedia_only=wp))
         out = []
         for k, p in recent.items():
-            if p["edits"] < min_edits:
+            if p["edits"] < min_edits or p["distinct_editors"] < min_editors:
                 continue
             b = base.get(k, {}).get("edits", 0)
             score = (p["edits"] + 1) / (b * window_minutes / baseline_minutes + 1)

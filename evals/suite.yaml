@@ -18,6 +18,10 @@ tool_tasks:
     args: {window_minutes: 15, wiki: enwiki, limit: 10}
     fields: [total_edits]
     rows: {path: pages, keys: [wiki, title, edits, distinct_editors, reverts, net_bytes]}
+  - id: trending_by_editors_15m
+    tool: trending_pages
+    args: {window_minutes: 15, rank_by: editors, limit: 10}
+    rows: {path: pages, keys: [wiki, title, distinct_editors, edits]}
   - id: trending_wikidata_bots_5m
     tool: trending_pages
     args: {window_minutes: 5, wiki: wikidatawiki, wikipedia_only: false, include_bots: true, limit: 5}
@@ -29,7 +33,7 @@ tool_tasks:
     rows: {path: pages, keys: [wiki, title, edits, baseline_edits, spike_score]}
   - id: spiking_enwiki_3m
     tool: spiking_pages
-    args: {window_minutes: 3, baseline_minutes: 12, wiki: enwiki, min_edits: 2}
+    args: {window_minutes: 3, baseline_minutes: 12, wiki: enwiki, min_edits: 2, min_editors: 1}
     rows: {path: pages, keys: [title, edits, baseline_edits, spike_score]}
   - id: edit_wars_all_20m
     tool: edit_wars
@@ -147,6 +151,19 @@ agent_tasks:
       net_bytes: {ref: top, path: "pages[0].net_bytes", grade: numeric}
     required_tools: [trending_pages]
     max_tool_calls: 4
+
+  - id: most_collaborative
+    prompt: >
+      Which Wikipedia article (any language) has been worked on by the most different human
+      editors in the last 15 minutes, and how many editors was that?
+    answer: {title: string, distinct_editors: integer}
+    refs:
+      top: {tool: trending_pages, args: {window_minutes: 15, rank_by: editors, limit: 5}}
+    expect:
+      title: {ref: top, path: "pages[0].title", ties_on: distinct_editors}
+      distinct_editors: {ref: top, path: "pages[0].distinct_editors", grade: numeric}
+    required_tools: [trending_pages]
+    max_tool_calls: 3
 
   - id: unknown_page
     tags: [robustness]
