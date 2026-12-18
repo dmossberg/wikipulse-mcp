@@ -121,7 +121,7 @@ class WebToolbox:
                 for _ in range(MAX_REDIRECTS + 1):
                     await _require_public(url)
                     async with http.stream("GET", url) as resp:
-                        if resp.is_redirect:
+                        if resp.has_redirect_location:
                             url = urljoin(url, resp.headers["location"])
                             continue
                         status, ctype = resp.status_code, resp.headers.get("content-type", "")
