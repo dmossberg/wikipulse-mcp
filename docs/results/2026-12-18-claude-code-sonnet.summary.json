@@ -1,0 +1,748 @@
+{
+  "run_id": "20261218-113525",
+  "suite": "wikipulse-core",
+  "config": {
+    "suite": "evals/suite.yaml",
+    "fixture": "fixtures/live-20261218-1115.jsonl.gz",
+    "target": "stdio",
+    "layers": [
+      "contract",
+      "tools",
+      "agent"
+    ],
+    "agent": "claude-code",
+    "model": "sonnet",
+    "conditions": [
+      "mcp",
+      "web"
+    ],
+    "trials": 3,
+    "concurrency": 4,
+    "out": "results",
+    "tags": []
+  },
+  "server_status": {
+    "source": "replay:fixtures/live-20261218-1115.jsonl.gz",
+    "connected": false,
+    "as_of": "2026-12-18T11:35:24Z",
+    "events_ingested": 42343,
+    "events_in_window": 42343,
+    "oldest_event": "2026-12-18T11:15:25Z",
+    "coverage_minutes": 20.0,
+    "retention_minutes": 60.0,
+    "events_per_second_last_minute": 32.75,
+    "lag_seconds": null
+  },
+  "contract": [
+    {
+      "check": "server.identifies_itself",
+      "pass": true,
+      "detail": "Implementation(name='wikipulse', title=None, version='0.1.0', description=None, website_url=None, icons=None)"
+    },
+    {
+      "check": "server.has_instructions",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "tools.listed",
+      "pass": true,
+      "detail": "7 tools"
+    },
+    {
+      "check": "stream_status.snake_case_name",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "stream_status.description",
+      "pass": true,
+      "detail": "144 chars"
+    },
+    {
+      "check": "stream_status.params_documented",
+      "pass": true,
+      "detail": "missing: []"
+    },
+    {
+      "check": "stream_status.read_only_annotation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "stream_status.call_ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "stream_status.structured_output",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "stream_status.has_as_of",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "stream_status.result_size",
+      "pass": true,
+      "detail": "335 bytes"
+    },
+    {
+      "check": "stream_status.latency",
+      "pass": true,
+      "detail": "0.004s"
+    },
+    {
+      "check": "trending_pages.snake_case_name",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "trending_pages.description",
+      "pass": true,
+      "detail": "273 chars"
+    },
+    {
+      "check": "trending_pages.params_documented",
+      "pass": true,
+      "detail": "missing: []"
+    },
+    {
+      "check": "trending_pages.read_only_annotation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "trending_pages.call_ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "trending_pages.structured_output",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "trending_pages.has_as_of",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "trending_pages.result_size",
+      "pass": true,
+      "detail": "2865 bytes"
+    },
+    {
+      "check": "trending_pages.latency",
+      "pass": true,
+      "detail": "0.092s"
+    },
+    {
+      "check": "spiking_pages.snake_case_name",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "spiking_pages.description",
+      "pass": true,
+      "detail": "253 chars"
+    },
+    {
+      "check": "spiking_pages.params_documented",
+      "pass": true,
+      "detail": "missing: []"
+    },
+    {
+      "check": "spiking_pages.read_only_annotation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "spiking_pages.call_ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "spiking_pages.structured_output",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "spiking_pages.has_as_of",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "spiking_pages.result_size",
+      "pass": true,
+      "detail": "961 bytes"
+    },
+    {
+      "check": "spiking_pages.latency",
+      "pass": true,
+      "detail": "0.048s"
+    },
+    {
+      "check": "edit_wars.snake_case_name",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "edit_wars.description",
+      "pass": true,
+      "detail": "130 chars"
+    },
+    {
+      "check": "edit_wars.params_documented",
+      "pass": true,
+      "detail": "missing: []"
+    },
+    {
+      "check": "edit_wars.read_only_annotation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "edit_wars.call_ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "edit_wars.structured_output",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "edit_wars.has_as_of",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "edit_wars.result_size",
+      "pass": true,
+      "detail": "621 bytes"
+    },
+    {
+      "check": "edit_wars.latency",
+      "pass": true,
+      "detail": "0.145s"
+    },
+    {
+      "check": "new_pages.snake_case_name",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "new_pages.description",
+      "pass": true,
+      "detail": "73 chars"
+    },
+    {
+      "check": "new_pages.params_documented",
+      "pass": true,
+      "detail": "missing: []"
+    },
+    {
+      "check": "new_pages.read_only_annotation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "new_pages.call_ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "new_pages.structured_output",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "new_pages.has_as_of",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "new_pages.result_size",
+      "pass": true,
+      "detail": "7581 bytes"
+    },
+    {
+      "check": "new_pages.latency",
+      "pass": true,
+      "detail": "0.007s"
+    },
+    {
+      "check": "page_activity.snake_case_name",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "page_activity.description",
+      "pass": true,
+      "detail": "125 chars"
+    },
+    {
+      "check": "page_activity.params_documented",
+      "pass": true,
+      "detail": "missing: []"
+    },
+    {
+      "check": "page_activity.read_only_annotation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "page_activity.call_ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "page_activity.structured_output",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "page_activity.has_as_of",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "page_activity.result_size",
+      "pass": true,
+      "detail": "239 bytes"
+    },
+    {
+      "check": "page_activity.latency",
+      "pass": true,
+      "detail": "0.006s"
+    },
+    {
+      "check": "wiki_activity.snake_case_name",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "wiki_activity.description",
+      "pass": true,
+      "detail": "143 chars"
+    },
+    {
+      "check": "wiki_activity.params_documented",
+      "pass": true,
+      "detail": "missing: []"
+    },
+    {
+      "check": "wiki_activity.read_only_annotation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "wiki_activity.call_ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "wiki_activity.structured_output",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "wiki_activity.has_as_of",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "wiki_activity.result_size",
+      "pass": true,
+      "detail": "1337 bytes"
+    },
+    {
+      "check": "wiki_activity.latency",
+      "pass": true,
+      "detail": "0.011s"
+    },
+    {
+      "check": "trending_pages.rejects_window_minutes=0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "trending_pages.rejects_limit=1000",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "page_activity.rejects_title=''",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "spiking_pages.rejects_window_minutes='five'",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "trending_pages.deterministic_on_replay",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "tools": [
+    {
+      "id": "trending_all_10m",
+      "tool": "trending_pages",
+      "args": {
+        "window_minutes": 10,
+        "limit": 10
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "trending_enwiki_15m",
+      "tool": "trending_pages",
+      "args": {
+        "window_minutes": 15,
+        "wiki": "enwiki",
+        "limit": 10
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "trending_by_editors_15m",
+      "tool": "trending_pages",
+      "args": {
+        "window_minutes": 15,
+        "rank_by": "editors",
+        "limit": 10
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "trending_wikidata_bots_5m",
+      "tool": "trending_pages",
+      "args": {
+        "window_minutes": 5,
+        "wiki": "wikidatawiki",
+        "wikipedia_only": false,
+        "include_bots": true,
+        "limit": 5
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "spiking_default",
+      "tool": "spiking_pages",
+      "args": {},
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "spiking_enwiki_3m",
+      "tool": "spiking_pages",
+      "args": {
+        "window_minutes": 3,
+        "baseline_minutes": 12,
+        "wiki": "enwiki",
+        "min_edits": 2,
+        "min_editors": 1
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "edit_wars_all_20m",
+      "tool": "edit_wars",
+      "args": {
+        "window_minutes": 20,
+        "min_reverts": 1
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "new_pages_all_10m",
+      "tool": "new_pages",
+      "args": {
+        "window_minutes": 10
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "new_pages_enwiki_20m",
+      "tool": "new_pages",
+      "args": {
+        "window_minutes": 20,
+        "wiki": "enwiki"
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "wiki_activity_5m",
+      "tool": "wiki_activity",
+      "args": {
+        "window_minutes": 5,
+        "limit": 10
+      },
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "status",
+      "tool": "stream_status",
+      "args": {},
+      "pass": true,
+      "problems": []
+    }
+  ],
+  "elapsed_s": 562.7,
+  "gates": {
+    "contract": true,
+    "tools": true
+  },
+  "agent": {
+    "agent": "claude-code:sonnet",
+    "summary": {
+      "mcp": {
+        "trials": 30,
+        "pass_rate": 0.9,
+        "answer_accuracy": 0.9,
+        "tasks_pass_at_k": 0.9,
+        "tasks_pass_hat_k": 0.9,
+        "mean_tool_calls": 1,
+        "tool_errors": 0,
+        "input_tokens": 239405,
+        "output_tokens": 6760,
+        "p50_latency_s": 4.884,
+        "p95_latency_s": 5.565,
+        "errors": 0,
+        "per_task": {
+          "top_enwiki_article": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 8559.666666666666,
+            "p50_latency_s": 4.369
+          },
+          "busiest_wiki": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 8016.666666666667,
+            "p50_latency_s": 4.697
+          },
+          "new_articles_enwiki": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 7864.666666666667,
+            "p50_latency_s": 4.997
+          },
+          "breaking_news_candidate": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 8375,
+            "p50_latency_s": 5.071
+          },
+          "top3_cross_wiki": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 8196.666666666666,
+            "p50_latency_s": 4.957
+          },
+          "edit_war_check": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 8173.333333333333,
+            "p50_latency_s": 4.575
+          },
+          "dewiki_drilldown": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 8635.666666666666,
+            "p50_latency_s": 4.775
+          },
+          "most_collaborative": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 8736.666666666666,
+            "p50_latency_s": 4.98
+          },
+          "unknown_page": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 1,
+            "mean_tokens": 7778,
+            "p50_latency_s": 4.92
+          },
+          "history_available": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 7718.666666666667,
+            "p50_latency_s": 4.25
+          }
+        }
+      },
+      "web": {
+        "trials": 30,
+        "pass_rate": 0.1,
+        "answer_accuracy": 0.1,
+        "tasks_pass_at_k": 0.1,
+        "tasks_pass_hat_k": 0.1,
+        "mean_tool_calls": 1.6,
+        "tool_errors": 7,
+        "input_tokens": 134477,
+        "output_tokens": 23585,
+        "p50_latency_s": 36.989,
+        "p95_latency_s": 230.268,
+        "errors": 0,
+        "per_task": {
+          "top_enwiki_article": {
+            "trials": 3,
+            "passes": 3,
+            "pass_rate": 1.0,
+            "pass_at_k": true,
+            "pass_hat_k": true,
+            "mean_tool_calls": 1,
+            "mean_tokens": 3906,
+            "p50_latency_s": 45.8
+          },
+          "busiest_wiki": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 2,
+            "mean_tokens": 5039.333333333333,
+            "p50_latency_s": 218.324
+          },
+          "new_articles_enwiki": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 1,
+            "mean_tokens": 3697,
+            "p50_latency_s": 8.855
+          },
+          "breaking_news_candidate": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 1.3333333333333333,
+            "mean_tokens": 5655.333333333333,
+            "p50_latency_s": 71.983
+          },
+          "top3_cross_wiki": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 2,
+            "mean_tokens": 5649,
+            "p50_latency_s": 228.343
+          },
+          "edit_war_check": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 1.6666666666666667,
+            "mean_tokens": 5422.333333333333,
+            "p50_latency_s": 17.792
+          },
+          "dewiki_drilldown": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 1.3333333333333333,
+            "mean_tokens": 5833.333333333333,
+            "p50_latency_s": 25.695
+          },
+          "most_collaborative": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 1.6666666666666667,
+            "mean_tokens": 6287,
+            "p50_latency_s": 77.401
+          },
+          "unknown_page": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 1,
+            "mean_tokens": 3217.6666666666665,
+            "p50_latency_s": 6.486
+          },
+          "history_available": {
+            "trials": 3,
+            "passes": 0,
+            "pass_rate": 0.0,
+            "pass_at_k": false,
+            "pass_hat_k": false,
+            "mean_tool_calls": 3,
+            "mean_tokens": 7980.333333333333,
+            "p50_latency_s": 17.376
+          }
+        }
+      }
+    }
+  }
+}

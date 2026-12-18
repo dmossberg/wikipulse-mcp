@@ -9,6 +9,8 @@ from .suite import AgentTask, Expect, ToolTask, extract
 
 
 def _norm(v: Any) -> Any:
+    if isinstance(v, bool):  # keep False/True distinct from 0/1
+        return ("bool", v)
     if isinstance(v, str):
         return v.strip().casefold().replace("_", " ")
     if isinstance(v, (dict, list)):

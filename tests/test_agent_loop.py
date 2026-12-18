@@ -49,3 +49,29 @@ async def test_anthropic_loop_with_stub(fixture_path):
     assert run.answer == {"wiki": "enwiki", "title": "Volcano eruption 2026"}
     refs = {n: Oracle(fixture_path).call(r.tool, r.args) for n, r in task.refs.items()}
     assert grade_agent(task, run.answer, refs, [c.name for c in run.tool_calls])["pass"]
+
+
+def test_claude_code_stream_parsing():
+    from wikipulse_evals.agents import AgentRun, ClaudeCodeAgent
+
+    events = [
+        {"type": "system", "subtype": "init"},
+        {
+            "type": "assistant",
+            "message": {
+                "content": [{"type": "tool_use", "id": "t1", "name": "mcp__wikipulse__edit_wars", "input": {}}]
+            },
+        },
+        {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "{}"}]}},
+        {
+            "type": "result",
+            "num_turns": 2,
+            "result": 'None.\n<answer>{"title": null, "reverts": null}</answer>',
+            "usage": {"input_tokens": 10, "cache_read_input_tokens": 90, "output_tokens": 7},
+        },
+    ]
+    out = AgentRun()
+    ClaudeCodeAgent._parse(ClaudeCodeAgent.__new__(ClaudeCodeAgent), events, out)
+    assert [c.name for c in out.tool_calls] == ["edit_wars"] and not out.tool_calls[0].is_error
+    assert out.answer == {"title": None, "reverts": None}
+    assert (out.input_tokens, out.output_tokens, out.turns) == (100, 7, 2)

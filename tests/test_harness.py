@@ -43,3 +43,12 @@ async def test_harness_catches_regressions(fixture_path, tmp_path, monkeypatch):
     )
     failed = {t["id"] for t in res["tools"] if not t["pass"]}
     assert "edit_wars_all_20m" in failed
+
+
+def test_exact_grading_keeps_booleans_and_numbers_apart():
+    from wikipulse_evals.suite import Expect
+
+    exp = Expect(ref="page", path="found")
+    assert grade_field(exp, False, False, [False])[0]
+    assert not grade_field(exp, 0, False, [False])[0]
+    assert not grade_field(exp, 1, True, [True])[0]

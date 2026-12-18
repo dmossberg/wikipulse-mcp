@@ -3,6 +3,7 @@ name = "wikipulse-mcp"
 version = "0.1.0"
 description = "MCP server for Wikipedia's live edit stream, with a replayable eval harness"
 readme = "README.md"
+license = "MIT"
 authors = [{ name = "Daniel Mossberg" }]
 requires-python = ">=3.12"
 dependencies = [
