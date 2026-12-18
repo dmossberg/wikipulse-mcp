@@ -21,7 +21,12 @@ ALWAYS_ON=${ALWAYS_ON:-0}
 # Package settings > Change visibility), or set GHCR_USER and GHCR_TOKEN (a PAT with read:packages).
 registry=()
 if [[ -n "${GHCR_TOKEN:-}" ]]; then
-  registry=(--registry-server ghcr.io --registry-username "${GHCR_USER:?set GHCR_USER}" --registry-password "$GHCR_TOKEN")
+  # az reads "@file" argument values from the file, which keeps the token out of process arguments.
+  token_file=$(mktemp)
+  trap 'rm -f "$token_file"' EXIT
+  chmod 600 "$token_file"
+  printf '%s' "$GHCR_TOKEN" > "$token_file"
+  registry=(--registry-server ghcr.io --registry-username "${GHCR_USER:?set GHCR_USER}" --registry-password "@$token_file")
 fi
 
 az extension add --name containerapp --upgrade --only-show-errors
@@ -42,7 +47,7 @@ fi
 
 if az containerapp show -n "$APP" -g "$RG" -o none 2>/dev/null; then
   if ((${#registry[@]})); then
-    az containerapp registry set -n "$APP" -g "$RG" --server ghcr.io --username "$GHCR_USER" --password "$GHCR_TOKEN" -o none
+    az containerapp registry set -n "$APP" -g "$RG" --server ghcr.io --username "$GHCR_USER" --password "@$token_file" -o none
   fi
   az containerapp update -n "$APP" -g "$RG" --image "$IMAGE" --cpu 0.25 --memory 0.5Gi "${scale[@]}" -o none
 else
