@@ -53,7 +53,9 @@ fi
 
 FQDN=$(az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)
 # The server's DNS-rebinding check must accept the public hostname.
-az containerapp update -n "$APP" -g "$RG" --set-env-vars "WIKIPULSE_ALLOWED_HOSTS=$FQDN,$FQDN:*" -o none
+# A fresh revision suffix also forces a new revision, so a re-pushed :latest is pulled again.
+az containerapp update -n "$APP" -g "$RG" --set-env-vars "WIKIPULSE_ALLOWED_HOSTS=$FQDN,$FQDN:*" \
+  --revision-suffix "r$(date +%s)" -o none
 
 echo "MCP endpoint: https://$FQDN/mcp"
 if [[ "$ALWAYS_ON" != "1" ]]; then
