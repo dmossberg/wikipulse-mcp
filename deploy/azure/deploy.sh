@@ -17,6 +17,12 @@ TZ_NAME=${TZ_NAME:-Europe/Madrid}
 START_CRON=${START_CRON:-"0 8 * * *"}
 END_CRON=${END_CRON:-"0 14 * * *"}
 ALWAYS_ON=${ALWAYS_ON:-0}
+# GHCR packages start private. Either make the package public once (GitHub > Packages > wikipulse-mcp >
+# Package settings > Change visibility), or set GHCR_USER and GHCR_TOKEN (a PAT with read:packages).
+registry=()
+if [[ -n "${GHCR_TOKEN:-}" ]]; then
+  registry=(--registry-server ghcr.io --registry-username "${GHCR_USER:?set GHCR_USER}" --registry-password "$GHCR_TOKEN")
+fi
 
 az extension add --name containerapp --upgrade --only-show-errors
 az group create -n "$RG" -l "$LOCATION" -o none
@@ -35,11 +41,14 @@ else
 fi
 
 if az containerapp show -n "$APP" -g "$RG" -o none 2>/dev/null; then
+  if ((${#registry[@]})); then
+    az containerapp registry set -n "$APP" -g "$RG" --server ghcr.io --username "$GHCR_USER" --password "$GHCR_TOKEN" -o none
+  fi
   az containerapp update -n "$APP" -g "$RG" --image "$IMAGE" --cpu 0.25 --memory 0.5Gi "${scale[@]}" -o none
 else
   az containerapp create -n "$APP" -g "$RG" --environment "$ENV_NAME" --image "$IMAGE" \
     --ingress external --target-port 8000 --transport auto \
-    --cpu 0.25 --memory 0.5Gi "${scale[@]}" -o none
+    --cpu 0.25 --memory 0.5Gi "${scale[@]}" "${registry[@]}" -o none
 fi
 
 FQDN=$(az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)
