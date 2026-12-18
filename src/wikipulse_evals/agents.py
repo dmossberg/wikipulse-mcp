@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import os
 import re
@@ -15,6 +16,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 from mcp import Client
@@ -111,27 +113,49 @@ class WebToolbox:
         size = 0
         status, ctype, note = 0, "", ""
         try:
+            url = str(args["url"])
             async with (
                 asyncio.timeout(self.timeout_s),
-                httpx.AsyncClient(
-                    follow_redirects=True, headers={"User-Agent": USER_AGENT}, timeout=self.timeout_s
-                ) as http,
-                http.stream("GET", args["url"]) as resp,
+                httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=self.timeout_s) as http,
             ):
-                status, ctype = resp.status_code, resp.headers.get("content-type", "")
-                async for chunk in resp.aiter_bytes():
-                    chunks.append(chunk)
-                    size += len(chunk)
-                    if size >= self.max_bytes:
-                        note = "[truncated at 100 KB]"
+                for _ in range(MAX_REDIRECTS + 1):
+                    await _require_public(url)
+                    async with http.stream("GET", url) as resp:
+                        if resp.is_redirect:
+                            url = urljoin(url, resp.headers["location"])
+                            continue
+                        status, ctype = resp.status_code, resp.headers.get("content-type", "")
+                        async for chunk in resp.aiter_bytes():
+                            chunks.append(chunk)
+                            size += len(chunk)
+                            if size >= self.max_bytes:
+                                note = "[truncated at 100 KB]"
+                                break
                         break
+                else:
+                    return f"fetch failed: more than {MAX_REDIRECTS} redirects", True
         except TimeoutError:
             note = "[timed out after 15 s; partial body]"
-        except (httpx.HTTPError, KeyError) as exc:
+        except (httpx.HTTPError, KeyError, ValueError, OSError) as exc:
             return f"fetch failed: {exc!r}", True
         body = b"".join(chunks)[: self.max_bytes].decode("utf-8", "replace")
         text = f"status: {status}\ncontent-type: {ctype}\n{note}\n\n{body}"
         return text[:MAX_TOOL_RESULT_CHARS], status >= 400 or status == 0
+
+
+MAX_REDIRECTS = 5
+
+
+async def _require_public(url: str) -> None:
+    """The web baseline may only reach the public internet, never loopback, private or metadata hosts."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("only absolute http(s) URLs are allowed")
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    infos = await asyncio.get_running_loop().getaddrinfo(parts.hostname, port)
+    for *_, addr in infos:
+        if not ipaddress.ip_address(addr[0]).is_global:
+            raise ValueError(f"{parts.hostname} resolves to non-public address {addr[0]}")
 
 
 def _schema(task: AgentTask) -> str:
