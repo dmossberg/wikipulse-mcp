@@ -237,5 +237,5 @@ def make_agent(kind: str, model: str | None) -> Agent:
     if kind == "anthropic":
         if not os.environ.get("ANTHROPIC_API_KEY"):
             raise SystemExit("ANTHROPIC_API_KEY is not set")
-        return AnthropicAgent(model or os.environ.get("WIKIPULSE_MODEL", "claude-sonnet-4-6"))
+        return AnthropicAgent(model or os.environ.get("WIKIPULSE_MODEL") or "claude-sonnet-4-6")
     raise SystemExit(f"unknown agent {kind}")
