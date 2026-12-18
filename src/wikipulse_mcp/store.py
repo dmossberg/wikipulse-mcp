@@ -26,6 +26,7 @@ class _PageStats:
     bytes_changed: int = 0
     net_bytes: int = 0
     reverts: int = 0
+    reverters: set[str] = field(default_factory=set)
     first_ts: float = 0.0
     last_ts: float = 0.0
     last_comment: str = ""
@@ -38,6 +39,8 @@ class _PageStats:
         self.bytes_changed += abs(c.byte_delta)
         self.net_bytes += c.byte_delta
         self.reverts += c.is_revert
+        if c.is_revert:
+            self.reverters.add(c.user)
         if c.ts >= self.last_ts:
             self.last_ts = c.ts
             self.last_comment = c.comment[:200]
@@ -49,6 +52,7 @@ class _PageStats:
             "edits": self.edits,
             "distinct_editors": len(self.editors),
             "reverts": self.reverts,
+            "reverters": len(self.reverters),
             "bytes_changed": self.bytes_changed,
             "net_bytes": self.net_bytes,
             "first_edit": iso(self.first_ts),
@@ -192,7 +196,7 @@ class WindowStore:
 
     def edit_wars(self, minutes: float, wiki: str | None, min_reverts: int, limit: int) -> dict[str, Any]:
         pages = self._pages(self.select(minutes, wiki=wiki, include_bots=False))
-        wars = [p for p in pages.values() if p.reverts >= min_reverts and len(p.editors) >= 2]
+        wars = [p for p in pages.values() if p.reverts >= min_reverts and len(p.reverters) >= 2]
         wars.sort(key=lambda p: (-p.reverts, *_rank_key(p)))
         return self._envelope(minutes, min_reverts=min_reverts, pages=[p.as_dict() for p in wars[:limit]])
 

@@ -72,6 +72,7 @@ class Oracle:
                     "title": r["title"],
                     "edits": 0,
                     "_users": set(),
+                    "_reverters": set(),
                     "reverts": 0,
                     "bytes_changed": 0,
                     "net_bytes": 0,
@@ -80,10 +81,13 @@ class Oracle:
             p["edits"] += 1
             p["_users"].add(r["user"])
             p["reverts"] += r["revert"]
+            if r["revert"]:
+                p["_reverters"].add(r["user"])
             p["bytes_changed"] += abs(r["delta"])
             p["net_bytes"] += r["delta"]
         for p in g.values():
             p["distinct_editors"] = len(p.pop("_users"))
+            p["reverters"] = len(p.pop("_reverters"))
         return g
 
     @staticmethod
@@ -127,7 +131,7 @@ class Oracle:
         pages = [
             p
             for p in self._group(self._window(window_minutes, wiki=wiki)).values()
-            if p["reverts"] >= min_reverts and p["distinct_editors"] >= 2
+            if p["reverts"] >= min_reverts and p["reverters"] >= 2
         ]
         pages.sort(key=lambda p: (-p["reverts"], *self._rank(p)))
         return {"pages": pages[:limit], "_all": pages}
