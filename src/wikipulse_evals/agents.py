@@ -303,9 +303,13 @@ class ClaudeCodeAgent:
             with tempfile.TemporaryDirectory() as cwd:
                 args, system = self._args(task, toolbox, cwd)
                 out.transcript.append({"role": "system", "content": system})
+                env = dict(os.environ)
+                if env.get("CLAUDE_CODE_OAUTH_TOKEN"):
+                    env.pop("ANTHROPIC_API_KEY", None)  # Claude Code would prefer the API key over the subscription
                 proc = await asyncio.create_subprocess_exec(
                     *args,
                     cwd=cwd,
+                    env=env,
                     stdin=asyncio.subprocess.DEVNULL,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
