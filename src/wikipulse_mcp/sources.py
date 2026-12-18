@@ -60,13 +60,16 @@ def read_fixture(path: str | Path) -> Iterator[dict[str, Any]]:
 
 async def replay_events(path: str | Path, speed: float = 0.0) -> AsyncIterator[dict[str, Any]]:
     """Yield fixture events. speed=0 loads instantly; speed=N replays at N x real time."""
-    prev: float | None = None
+    loop = asyncio.get_running_loop()
+    start: tuple[float, float] | None = None  # (first stream ts, wall clock at start)
     for i, event in enumerate(read_fixture(path)):
         ts = event_ts(event) if speed > 0 else None
         if ts is not None:
-            if prev is not None and ts > prev:
-                await asyncio.sleep((ts - prev) / speed)
-            prev = ts
+            if start is None:
+                start = (ts, loop.time())
+            delay = start[1] + (ts - start[0]) / speed - loop.time()
+            if delay > 0:
+                await asyncio.sleep(delay)
         elif i % 2000 == 0:
             await asyncio.sleep(0)
         yield event
